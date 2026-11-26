@@ -59,6 +59,6 @@ public static class AdminSeeder
             RoleId = adminRole.Id
         });
 
-        context.SaveChanges();
+        context.SaveChangesAsync();
     }
 }

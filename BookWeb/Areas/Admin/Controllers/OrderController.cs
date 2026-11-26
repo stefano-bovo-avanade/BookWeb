@@ -10,6 +10,8 @@ using System.Security.Claims;
 namespace BookWeb.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [ApiController]
+    [Route("api/[controller]")]
     //[Authorize]
     public class OrderController : BaseController
     {
@@ -32,11 +34,8 @@ namespace BookWeb.Areas.Admin.Controllers
             _logger = logger;
         }
 
-        // =========================================================
-        // INDEX
-        // =========================================================
 
-        [HttpGet]
+        [HttpGet("Index")]
         public async Task<IActionResult> Index()
         {
             var stopwatch = Stopwatch.StartNew();
@@ -72,11 +71,7 @@ namespace BookWeb.Areas.Admin.Controllers
             }
         }
 
-        // =========================================================
-        // DETAILS
-        // =========================================================
-
-        [HttpGet]
+        [HttpGet("Details")]
         public async Task<IActionResult> Details(int orderId)
         {
             var stopwatch = Stopwatch.StartNew();
@@ -131,11 +126,7 @@ namespace BookWeb.Areas.Admin.Controllers
             }
         }
 
-        // =========================================================
-        // UPDATE ORDER DETAIL
-        // =========================================================
-
-        [HttpPost]
+        [HttpPost("UpdateOrderDetail")]
         [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
         public async Task<IActionResult> UpdateOrderDetail()
         {
@@ -228,11 +219,7 @@ namespace BookWeb.Areas.Admin.Controllers
             }
         }
 
-        // =========================================================
-        // START PROCESSING
-        // =========================================================
-
-        [HttpPost]
+        [HttpPost("StartProcessing")]
         [Authorize(Roles = SD.Role_Admin + "," + SD.Role_Employee)]
         public async Task<IActionResult> StartProcessing()
         {
@@ -305,7 +292,7 @@ namespace BookWeb.Areas.Admin.Controllers
         // GET ALL
         // =========================================================
 
-        [HttpGet]
+        [HttpGet("GetAll")]
         public async Task<IActionResult> GetAll(string status)
         {
             var stopwatch = Stopwatch.StartNew();
