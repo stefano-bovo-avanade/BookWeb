@@ -61,4 +61,10 @@
     <Folder Include="wwwroot\images\Product\" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Update="Products_test.xlsx">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
 </Project>

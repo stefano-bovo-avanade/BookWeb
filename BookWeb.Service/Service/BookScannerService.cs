@@ -1,4 +1,6 @@
-﻿using Microsoft.Extensions.Hosting;
+﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,9 +11,18 @@ namespace BookWeb.Service.Service
 {
     public class BookScannerService : IHostedService
     {
+        private readonly BookImportService _bookImportService;
         private Task _executingTask { get; set; }
         CancellationTokenSource _cts;
+        private readonly ILogger<BookScannerService> _logger;
 
+        private readonly IServiceScopeFactory _scopeFactory;
+
+        public BookScannerService(IServiceScopeFactory scopeFactory, ILogger<BookScannerService> logger)
+        {
+            _scopeFactory = scopeFactory;
+            _logger = logger;
+        }
 
         /*
             Questo è il nostro servizio in background.
@@ -43,7 +54,8 @@ namespace BookWeb.Service.Service
          */
 
         public Task StartAsync(CancellationToken cancellationToken)
-        {   
+        {
+            _logger.LogInformation("BookScannerService is starting.");
             _cts = new CancellationTokenSource();
             _executingTask = ExecuteAsync(_cts.Token);
             return Task.CompletedTask;
@@ -51,15 +63,58 @@ namespace BookWeb.Service.Service
 
         public async Task StopAsync(CancellationToken cancellationToken)
         {
+            _logger.LogInformation("BookScannerService is stopping.");
             _cts.Cancel();
             await _executingTask.WaitAsync(cancellationToken);
         }
 
-        protected async Task ExecuteAsync(CancellationToken stoppingToken)
+        private async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+
+            var pendingPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "Uploads",
+                "Books",
+                "Pending");
+
             while (!stoppingToken.IsCancellationRequested)
             {
-                // Controllo Excel
+                try
+                {
+                    if (Directory.Exists(pendingPath))
+                    {
+                        var filePath = Directory.GetFiles(pendingPath, "*.xlsx").FirstOrDefault();
+
+                        if (filePath != null)
+                        {
+                            using var scope = _scopeFactory.CreateScope();
+
+                            var bookImportService = scope.ServiceProvider
+                                .GetRequiredService<BookImportService>();
+
+                            _logger.LogInformation(
+                                "Inizio importazione del file {FileName}",
+                                Path.GetFileName(filePath));
+
+                            await bookImportService.ImportBooksAsync(
+                                filePath,
+                                stoppingToken);
+
+                            File.Delete(filePath);
+
+                            _logger.LogInformation("File importato ed eliminato correttamente.");
+                        }
+                    }
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Errore durante l'importazione del file Excel.");
+                }
 
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);
             }

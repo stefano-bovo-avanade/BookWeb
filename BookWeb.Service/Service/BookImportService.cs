@@ -33,20 +33,39 @@ namespace BookWeb.Service.Service
             _dbContext = dbContext;
         }
 
-        public async Task ImportBooksAsync(string filePath)
+        public async Task ImportBooksAsync(string filePath, CancellationToken cancellationToken)
         {
+            // Leggiamo i prodotti dall'Excel
             var products = _scanner.ScanExcel(filePath);
-            var BooksISBN = products.Select(p => p.ISBN).ToList();
 
-            var ISBNsInDb = await _dbContext.Products
-                .Where(b => BooksISBN.Contains(b.ISBN))
+            // Rimuoviamo eventuali prodotti con ISBN duplicato nell'Excel
+            products = products
+                .GroupBy(p => p.ISBN)
+                .Select(g => g.First())
+                .ToList();
+
+            // Recuperiamo gli ISBN dall'Excel
+            var booksISBN = products.Select(p => p.ISBN).ToList();
+
+            // Recuperiamo dal database soltanto gli ISBN già presenti
+            var isbnsInDb = await _dbContext.Products
+                .Where(b => booksISBN.Contains(b.ISBN))
                 .Select(b => b.ISBN)
-                .ToListAsync();
+                .ToListAsync(cancellationToken);
 
-            var missingISBNs = BooksISBN.Except(ISBNsInDb).ToList();
+            // Individuiamo gli ISBN mancanti nel database
+            var missingISBNs = booksISBN.Except(isbnsInDb).ToList();
 
-            _dbContext.Products.AddRange(products.Where(p => missingISBNs.Contains(p.ISBN)));
-            await _dbContext.SaveChangesAsync();
+            // Selezioniamo i prodotti da importare
+            var newProducts = products
+                .Where(p => missingISBNs.Contains(p.ISBN))
+                .ToList();
+
+            // Aggiungiamo i nuovi prodotti al contesto
+            _dbContext.Products.AddRange(newProducts);
+
+            // Salviamo le modifiche nel database
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
 }

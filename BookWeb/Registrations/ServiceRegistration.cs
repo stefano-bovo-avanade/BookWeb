@@ -43,17 +43,23 @@ public static class ServiceRegistration
             return ConnectionMultiplexer.Connect(options);
         });
 
-        //services.AddHostedService<BookScannerService>();
         services.AddScoped<BookScanner>();
         services.AddScoped<BookImportService>();
 
-        services.Configure<HostOptions>(x =>
-            {
-                x.ServicesStartConcurrently = true;
-                x.ServicesStopConcurrently = false;
-            });
-        
-        services.AddHostedService<NewBookScannerService>();
+
+
+        services.AddHostedService<BookScannerService>();
+
+
+        //services.Configure<HostOptions>(x =>
+        //    {
+        //        x.ServicesStartConcurrently = true;
+        //        x.ServicesStopConcurrently = false;
+        //    });
+
+        //services.AddHostedService<NewBookScannerService>();
+
+
 
         return services;
     }

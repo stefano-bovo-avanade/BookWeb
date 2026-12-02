@@ -19,21 +19,30 @@ namespace BookWeb.Service.Service
 
         public async Task StartAsync(CancellationToken cancellationToken)
         {
+            Console.WriteLine("START ASYNC");
+
+            cancellationToken.Register(() =>
+            {
+                Console.WriteLine("START TOKEN CANCELLED");
+            });
+
             while (!cancellationToken.IsCancellationRequested)
             {
-                _logger.LogInformation("NewBookScannerService starts.");
-                await Task.Delay(10000, cancellationToken); // Simulate some startup work
-                _logger.LogInformation("Elaborazione completata");
+                Console.WriteLine("CICLO IN ESECUZIONE");
 
-                await Task.Delay(TimeSpan.FromSeconds(30), cancellationToken);
+                await Task.Delay(10000, cancellationToken);
             }
-            
         }
-
 
         public Task StopAsync(CancellationToken cancellationToken)
         {
-            _logger.LogInformation("NewBookScannerService is stopping.");
+            Console.WriteLine("STOP ASYNC CALLED!");
+
+            cancellationToken.Register(() =>
+            {
+                Console.WriteLine("STOP TOKEN CANCELLED");
+            });
+
             return Task.CompletedTask;
         }
     }

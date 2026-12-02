@@ -370,5 +370,63 @@ namespace BookWeb.Areas.Admin.Controllers
                 "Name",
                 selectedCategoryId);
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Import(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+            {
+                TempData["error"] = "Seleziona un file valido.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            // Verifichiamo l'estensione
+            var extension = Path.GetExtension(file.FileName);
+
+            if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
+            {
+                TempData["error"] = "È possibile caricare soltanto file Excel .xlsx.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            try
+            {
+                // Creiamo il percorso della cartella Pending
+                var uploadPath = Path.Combine(
+                    Directory.GetCurrentDirectory(),
+                    "Uploads",
+                    "Books",
+                    "Pending");
+
+                // Creiamo la cartella se non esiste
+                Directory.CreateDirectory(uploadPath);
+
+                // Generiamo un nome univoco per il file
+                var fileName = $"{Guid.NewGuid()}.xlsx";
+
+                var filePath = Path.Combine(uploadPath, fileName);
+
+                // Salviamo il file
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                _logger.LogInformation(
+                    "File Excel caricato correttamente: {FileName}",
+                    fileName);
+
+                TempData["success"] = "File Excel caricato correttamente.";
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Errore durante il caricamento del file Excel.");
+
+                TempData["error"] = "Errore durante il caricamento del file.";
+            }
+
+            return RedirectToAction(nameof(Index));
+        }
     }
 }
