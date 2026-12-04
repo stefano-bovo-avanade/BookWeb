@@ -73,47 +73,28 @@ namespace BookWeb.Service.Service
             await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
 
             var pendingPath = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "Uploads",
-                "Books",
-                "Pending");
+                Directory.GetCurrentDirectory(), "Uploads", "Books");
 
             while (!stoppingToken.IsCancellationRequested)
             {
-                try
+                if (Directory.Exists(pendingPath))
                 {
-                    if (Directory.Exists(pendingPath))
+                    var filePath = Directory.GetFiles(pendingPath, "*.xlsx").FirstOrDefault();
+
+                    if (filePath != null)
                     {
-                        var filePath = Directory.GetFiles(pendingPath, "*.xlsx").FirstOrDefault();
+                        using var scope = _scopeFactory.CreateScope();
 
-                        if (filePath != null)
-                        {
-                            using var scope = _scopeFactory.CreateScope();
+                        var bookImportService = scope.ServiceProvider.GetRequiredService<BookImportService>();
 
-                            var bookImportService = scope.ServiceProvider
-                                .GetRequiredService<BookImportService>();
+                        _logger.LogInformation("Inizio importazione del file {FileName}", Path.GetFileName(filePath));
 
-                            _logger.LogInformation(
-                                "Inizio importazione del file {FileName}",
-                                Path.GetFileName(filePath));
+                        await bookImportService.ImportBooksAsync(filePath, stoppingToken);
 
-                            await bookImportService.ImportBooksAsync(
-                                filePath,
-                                stoppingToken);
+                        File.Delete(filePath);
 
-                            File.Delete(filePath);
-
-                            _logger.LogInformation("File importato ed eliminato correttamente.");
-                        }
+                        _logger.LogInformation("File importato ed eliminato correttamente.");
                     }
-                }
-                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                {
-                    break;
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Errore durante l'importazione del file Excel.");
                 }
 
                 await Task.Delay(TimeSpan.FromMinutes(5), stoppingToken);

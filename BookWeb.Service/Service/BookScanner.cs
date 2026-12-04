@@ -21,14 +21,9 @@ namespace BookWeb.Service.Service
             Non deve preoccuparsi di salvare i dati.
          */
 
+      
         public List<Product> ScanExcel(string filePath)
         {
-            if (string.IsNullOrWhiteSpace(filePath))
-                throw new ArgumentException("Percorso del file non valido.");
-
-            if (!File.Exists(filePath))
-                throw new FileNotFoundException("File Excel non trovato.", filePath);
-
             List<Product> products = new List<Product>();
 
             using var workbook = new XLWorkbook(filePath);
@@ -37,44 +32,17 @@ namespace BookWeb.Service.Service
 
             foreach (var row in worksheet.RowsUsed().Skip(1))
             {
-                string isbn = row.Cell(1).GetString().Trim();
-                string title = row.Cell(2).GetString().Trim();
-
-                if (string.IsNullOrWhiteSpace(isbn))
-                    throw new InvalidDataException(
-                        $"ISBN mancante alla riga {row.RowNumber()}.");
-
-                if (string.IsNullOrWhiteSpace(title))
-                    throw new InvalidDataException(
-                        $"Titolo mancante alla riga {row.RowNumber()}.");
-
-                if (!row.Cell(5).TryGetValue<double>(out double listPrice) ||
-                    !row.Cell(6).TryGetValue<double>(out double price) ||
-                    !row.Cell(7).TryGetValue<double>(out double price50) ||
-                    !row.Cell(8).TryGetValue<double>(out double price100))
-                {
-                    throw new InvalidDataException(
-                        $"Uno o più prezzi non sono validi alla riga {row.RowNumber()}.");
-                }
-
-                if (!row.Cell(9).TryGetValue<int>(out int categoryId) ||
-                    categoryId <= 0)
-                {
-                    throw new InvalidDataException(
-                        $"CategoryId non valido alla riga {row.RowNumber()}.");
-                }
-
                 var product = new Product
                 {
-                    ISBN = isbn,
-                    Title = title,
+                    ISBN = row.Cell(1).GetString().Trim(),
+                    Title = row.Cell(2).GetString().Trim(),
                     Description = row.Cell(3).GetString(),
                     Author = row.Cell(4).GetString(),
-                    ListPrice = listPrice,
-                    Price = price,
-                    Price50 = price50,
-                    Price100 = price100,
-                    CategoryId = categoryId
+                    ListPrice = row.Cell(5).GetValue<double>(),
+                    Price = row.Cell(6).GetValue<double>(),
+                    Price50 = row.Cell(7).GetValue<double>(),
+                    Price100 = row.Cell(8).GetValue<double>(),
+                    CategoryId = row.Cell(9).GetValue<int>()
                 };
 
                 products.Add(product);

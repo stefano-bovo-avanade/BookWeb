@@ -375,56 +375,30 @@ namespace BookWeb.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Import(IFormFile file)
         {
-            if (file == null || file.Length == 0)
+            if (file == null || file.Length == 0 ||
+                Path.GetExtension(file.FileName) != ".xlsx")
             {
-                TempData["error"] = "Seleziona un file valido.";
+                TempData["error"] = "Seleziona un file Excel valido.";
                 return RedirectToAction(nameof(Index));
             }
 
-            // Verifichiamo l'estensione
-            var extension = Path.GetExtension(file.FileName);
+            var uploadPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "Uploads",
+                "Books");
 
-            if (!string.Equals(extension, ".xlsx", StringComparison.OrdinalIgnoreCase))
-            {
-                TempData["error"] = "È possibile caricare soltanto file Excel .xlsx.";
-                return RedirectToAction(nameof(Index));
-            }
+            Directory.CreateDirectory(uploadPath);
 
-            try
-            {
-                // Creiamo il percorso della cartella Pending
-                var uploadPath = Path.Combine(
-                    Directory.GetCurrentDirectory(),
-                    "Uploads",
-                    "Books",
-                    "Pending");
+            var fileName = $"{Guid.NewGuid()}.xlsx";
+            var filePath = Path.Combine(uploadPath, fileName);
 
-                // Creiamo la cartella se non esiste
-                Directory.CreateDirectory(uploadPath);
+            using var stream = new FileStream(filePath, FileMode.Create);
 
-                // Generiamo un nome univoco per il file
-                var fileName = $"{Guid.NewGuid()}.xlsx";
+            await file.CopyToAsync(stream);
 
-                var filePath = Path.Combine(uploadPath, fileName);
+            _logger.LogInformation("File Excel caricato: {FileName}", fileName);
 
-                // Salviamo il file
-                using (var stream = new FileStream(filePath, FileMode.Create))
-                {
-                    await file.CopyToAsync(stream);
-                }
-
-                _logger.LogInformation(
-                    "File Excel caricato correttamente: {FileName}",
-                    fileName);
-
-                TempData["success"] = "File Excel caricato correttamente.";
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Errore durante il caricamento del file Excel.");
-
-                TempData["error"] = "Errore durante il caricamento del file.";
-            }
+            TempData["success"] = "File Excel caricato correttamente.";
 
             return RedirectToAction(nameof(Index));
         }

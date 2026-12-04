@@ -1,5 +1,6 @@
 ﻿using BookWeb.Service.Context;
 using Microsoft.EntityFrameworkCore;
+using StackExchange.Redis;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,51 +22,47 @@ namespace BookWeb.Service.Service
             - Salvare i nuovi prodotti nel database.
          */
 
-
+        private readonly IConnectionMultiplexer _redis;
         private readonly BookScanner _scanner;
         private readonly ApplicationDbContext _dbContext;
 
         public BookImportService(
             BookScanner scanner,
-            ApplicationDbContext dbContext)
+            ApplicationDbContext dbContext,
+            IConnectionMultiplexer redis)
         {
             _scanner = scanner;
             _dbContext = dbContext;
+            _redis = redis; 
         }
 
         public async Task ImportBooksAsync(string filePath, CancellationToken cancellationToken)
         {
-            // Leggiamo i prodotti dall'Excel
             var products = _scanner.ScanExcel(filePath);
 
-            // Rimuoviamo eventuali prodotti con ISBN duplicato nell'Excel
             products = products
                 .GroupBy(p => p.ISBN)
                 .Select(g => g.First())
                 .ToList();
 
-            // Recuperiamo gli ISBN dall'Excel
             var booksISBN = products.Select(p => p.ISBN).ToList();
 
-            // Recuperiamo dal database soltanto gli ISBN già presenti
             var isbnsInDb = await _dbContext.Products
                 .Where(b => booksISBN.Contains(b.ISBN))
                 .Select(b => b.ISBN)
                 .ToListAsync(cancellationToken);
 
-            // Individuiamo gli ISBN mancanti nel database
             var missingISBNs = booksISBN.Except(isbnsInDb).ToList();
 
-            // Selezioniamo i prodotti da importare
             var newProducts = products
                 .Where(p => missingISBNs.Contains(p.ISBN))
                 .ToList();
 
-            // Aggiungiamo i nuovi prodotti al contesto
             _dbContext.Products.AddRange(newProducts);
-
-            // Salviamo le modifiche nel database
             await _dbContext.SaveChangesAsync(cancellationToken);
+
+            var db = _redis.GetDatabase();
+            await db.KeyDeleteAsync("prodotti:all");
         }
     }
 }

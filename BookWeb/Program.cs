@@ -12,26 +12,17 @@ public class Program
 {
     public static void Main(string[] args)
     {
-        Console.WriteLine("1 - Inizio");
-
         var builder = WebApplication.CreateBuilder(args);
 
-        Console.WriteLine("2 - Builder creato");
-
-        // Initialize the Microsoft OpenTelemetry Distro with Azure Monitor export.
         builder.UseMicrosoftOpenTelemetry(options =>
         {
             options.Exporters = ExportTarget.AzureMonitor;
         });
 
-
         builder.Host.AddLoggingConfiguration();
 
-        Console.WriteLine("3 - Logging configurato");
-
         // Configurazione Stripe
-        StripeConfiguration.ApiKey =
-            Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY");
+        StripeConfiguration.ApiKey = Environment.GetEnvironmentVariable("STRIPE_SECRET_KEY");
 
         // Registrazione dei servizi
         builder.Services.AddControllersWithViews()
@@ -47,24 +38,16 @@ public class Program
         builder.Services.AddSwaggerConfiguration();
 
         // Registrazioni personalizzate
-        Console.WriteLine("4 - Prima AddDatabase");
+
 
         builder.Services.AddDatabase(builder.Configuration);
-
-        Console.WriteLine("5 - Database registrato");
 
         builder.Services.AddRepositories();
         builder.Services.AddApplicationServices(builder.Configuration);
         builder.Services.AddJwtAuthentication(builder.Configuration);
         builder.Services.AddMapping();
 
-
-
-        Console.WriteLine("6 - Servizi registrati");
-
         var app = builder.Build();
-
-        Console.WriteLine("7 - App costruita");
 
         // Configurazione Swagger
         if (app.Environment.IsDevelopment())
@@ -97,15 +80,8 @@ public class Program
 
         app.MapRazorPages();
 
-        Console.WriteLine("8 - Prima Seeder");
-
         AdminSeeder.SeedAdmin(app.Services);
-
-        Console.WriteLine("9 - Seeder completato");
-
-        Console.WriteLine("Prima di Run");
         app.Run();
-        Console.WriteLine("Dopo Start");
 
         app.WaitForShutdown();
 
